@@ -15,7 +15,8 @@ function stable(value) {
   return value
 }
 export function normalize(row) {
-  const source = first(row.utm_source, row.source, row.lead_source) || 'Unknown'
+  const legacySource = first(row.lead_source, row.source)
+  const source = first(row.utm_source, /^(?:https?:|\/)/i.test(legacySource) ? '' : legacySource) || 'Unknown'
   const known = { google: 'Google', instagram: 'Instagram', tiktok: 'TikTok', chatgpt: 'ChatGPT', 'chatgpt.com': 'ChatGPT' }
   const sourceKey = source.trim().toLowerCase()
   return {
@@ -27,6 +28,8 @@ export function normalize(row) {
     received: utc(first(row._date, row.created_at, row.createdAt)),
     channel: Object.hasOwn(known, sourceKey) ? known[sourceKey] : source,
     source,
+    acquisition: [true, 'true'].includes(row.measurement_acquisition_lead) ? true
+      : [false, 'false'].includes(row.measurement_acquisition_lead) ? false : null,
     campaign: first(row.utm_campaign, row.campaign),
     formType: first(row.form_key, row.form_type, row.formType, row.form_name, row.formName, row._subject),
     personType: first(row.whichBestDescribesYou, row.person_type, row.personType, row.patient_type, row.patientType),

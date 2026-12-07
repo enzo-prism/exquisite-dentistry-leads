@@ -147,3 +147,10 @@ test('full notes retain distinct message fields, paragraphs and long content wit
   assert.equal(normalize({ message: '<script>text only</script>' }).notes, '<script>text only</script>')
   assert.equal(normalize({}).notes, '')
 })
+
+test('untagged form URL stays unattributed and legacy eligibility stays unknown', () => {
+  assert.equal(normalize({ source: 'https://exquisitedentistryla.com/veneers/contact/' }).channel, 'Unknown')
+  assert.equal(normalize({}).acquisition, null)
+  assert.equal(normalize({ measurement_acquisition_lead: 'false' }).acquisition, false)
+  assert.equal(normalize({ measurement_acquisition_lead: 'true' }).acquisition, true)
+})
