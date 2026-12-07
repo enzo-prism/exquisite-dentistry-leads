@@ -14,6 +14,8 @@ function mock({ failGa, failSearch, mutateGa, mutateSearch } = {}) {
     calls.push({ url, body, options })
     if (url.includes('analyticsdata')) {
       if (failGa) return new Response('secret-provider-body', { status: failGa })
+      if (url.endsWith(':runReport')) return Response.json({ metadata: { timeZone: 'America/Los_Angeles' }, rowCount: 1, dimensionHeaders: body.dimensions, metricHeaders: body.metrics,
+        rows: [{ dimensionValues: ['20261002', 'generate_lead', 'website_contact'].map(value => ({ value })), metricValues: [{ value: '3' }] }] })
       const reports = body.requests.map((r, i) => ({ metadata: { timeZone: 'America/Los_Angeles' }, dimensionHeaders: r.dimensions, metricHeaders: r.metrics, rows: [{ dimensionValues: r.dimensions.map(() => ({ value: ['unused', 'Organic Search', '/', 'schedule_click', '20261002'][i] })), metricValues: (i === 0 ? ['80', '90', '100', '0.7'] : i === 4 ? ['2', '3'] : ['4']).map((value) => ({ value })) }] }))
       mutateGa?.(reports)
       return Response.json({ reports })
@@ -44,6 +46,7 @@ test('reports preserve authoritative totals and scoped complete-day windows', as
   assert.equal(r.ga4.totals.users, 80)
   assert.equal(calls.find((c) => c.url.includes('analyticsdata')).body.requests[0].metrics[0].name, 'activeUsers')
   assert.equal(r.ga4.channels[0].sessions, 4)
+  assert.deepEqual(r.ga4.receiptEvents, [{ day: '2026-10-02', event: 'generate_lead', form: 'website_contact', count: 3 }])
   assert.equal(r.gsc.totals.clicks, 50)
   assert.equal(r.gsc.queries[0].clicks, 10)
   assert.equal(r.ga4.latestDate, '2026-10-02')

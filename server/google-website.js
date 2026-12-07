@@ -97,7 +97,21 @@ async function ga4(post, now) {
     if (date < startDate || date > endDate || shiftDate(date, 0) !== date) throw Error('Invalid date')
     return date
   }).sort()
-  return { status: 'ok', detail: 'Measured website activity; recent data may still be processing.', propertyId: PROPERTY, window: { startDate, endDate, timeZone: ZONE }, latestDate: dates.at(-1) ?? null, totals: { users: values[0], sessions: values[1], pageViews: values[2], engagementRate: values[3] }, channels: rows[1].map((r) => ({ name: r.dimensions[0], sessions: r.metrics[0] })), pages: rows[2].map((r) => ({ path: r.dimensions[0], views: r.metrics[0] })), events: rows[3].map((r) => { if (!['schedule_click', 'contact_click', 'cta_click'].includes(r.dimensions[0])) throw Error('Invalid event'); return { name: r.dimensions[0], count: r.metrics[0] } }), quality: { thresholded: result.reports.some((r) => r.metadata.subjectToThresholding === true), sampled: result.reports.some((r) => (r.metadata.samplingMetadatas?.length ?? 0) > 0), otherRow: result.reports.some((r) => r.metadata.dataLossFromOtherRow === true) } }
+  let receiptEvents = null
+  try {
+    const dimensions = ['date', 'eventName', 'customEvent:form_type']
+    const result = await post(`https://analyticsdata.googleapis.com/v1beta/properties/${PROPERTY}:runReport`, {
+      dateRanges: [{ startDate, endDate }], dimensions: dimensions.map(name => ({ name })), metrics: [{ name: 'eventCount' }],
+      dimensionFilter: { andGroup: { expressions: [host, { filter: { fieldName: 'eventName', inListFilter: {
+        values: ['form_submission_accepted', 'generate_lead'], caseSensitive: true } } }] } }, limit: '10000',
+    })
+    if (result.metadata?.timeZone === ZONE && !result.metadata.subjectToThresholding && !result.metadata.dataLossFromOtherRow
+      && !result.metadata.samplingMetadatas?.length && (result.rowCount ?? 0) === (result.rows?.length ?? 0)) {
+      receiptEvents = gaRows(result, dimensions, ['eventCount']).map(({ dimensions: [raw, event, form], metrics: [count] }) =>
+        ({ day: raw.replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3'), event, form, count }))
+    }
+  } catch { /* A scoped event report may be unavailable while the rest of GA4 is healthy. */ }
+  return { status: 'ok', receiptEvents, detail: 'Measured website activity; recent data may still be processing.', propertyId: PROPERTY, window: { startDate, endDate, timeZone: ZONE }, latestDate: dates.at(-1) ?? null, totals: { users: values[0], sessions: values[1], pageViews: values[2], engagementRate: values[3] }, channels: rows[1].map((r) => ({ name: r.dimensions[0], sessions: r.metrics[0] })), pages: rows[2].map((r) => ({ path: r.dimensions[0], views: r.metrics[0] })), events: rows[3].map((r) => { if (!['schedule_click', 'contact_click', 'cta_click'].includes(r.dimensions[0])) throw Error('Invalid event'); return { name: r.dimensions[0], count: r.metrics[0] } }), quality: { thresholded: result.reports.some((r) => r.metadata.subjectToThresholding === true), sampled: result.reports.some((r) => (r.metadata.samplingMetadatas?.length ?? 0) > 0), otherRow: result.reports.some((r) => r.metadata.dataLossFromOtherRow === true) } }
 }
 function searchRows(result, keyCount) {
   if (!result || typeof result !== 'object' || !['byProperty', 'byPage'].includes(result.responseAggregationType)) throw Error('Invalid search report')

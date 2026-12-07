@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { InquiryReconciliation } from './components/InquiryReconciliation'
 import { CampaignStatus } from './components/CampaignStatus'
 import {
   ArrowDownUp,
@@ -46,6 +47,7 @@ type Lead = {
   pageUrl?: string
   referrer?: string
   formType?: string
+  acquisition?: boolean | null
   personType?: string
   isTest?: boolean
 }
@@ -326,6 +328,7 @@ function App() {
           </div>
           <Button variant="ghost" onClick={() => setView('inbox')} aria-label="Open lead inbox"><ArrowUpRight data-icon="inline-end" /></Button>
         </section>}
+        {view === 'overview' && loaded && <InquiryReconciliation leads={leads} report={website} />}
         {view === 'overview' && <CampaignStatus />}
         <div hidden={view !== 'overview' && view !== 'activity'}>
           <WebsiteData view={view === 'activity' ? 'activity' : 'overview'} report={website} loading={loading && !website} />

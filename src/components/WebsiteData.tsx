@@ -13,7 +13,7 @@ type ReportingWindow = { startDate: string; endDate: string; timeZone: string }
 type SearchMetrics = { clicks: number; impressions: number; ctr: number; position: number }
 export type WebsiteReport = {
   fetchedAt: string
-  ga4: { status: SourceStatus; detail: string; propertyId?: string; window?: ReportingWindow; latestDate?: string | null; totals?: { users: number; sessions: number; pageViews: number; engagementRate: number }; channels?: { name: string; sessions: number }[]; pages?: { path: string; views: number }[]; events?: { name: string; count: number }[]; quality?: { thresholded: boolean; sampled: boolean; otherRow: boolean } }
+  ga4: { status: SourceStatus; detail: string; receiptEvents?: { day: string; event: string; form: string; count: number }[] | null; propertyId?: string; window?: ReportingWindow; latestDate?: string | null; totals?: { users: number; sessions: number; pageViews: number; engagementRate: number }; channels?: { name: string; sessions: number }[]; pages?: { path: string; views: number }[]; events?: { name: string; count: number }[]; quality?: { thresholded: boolean; sampled: boolean; otherRow: boolean } }
   gsc: { status: SourceStatus; detail: string; siteUrl?: string; window?: ReportingWindow; latestDate?: string | null; totals?: SearchMetrics; queries?: (SearchMetrics & { query: string })[]; pages?: (SearchMetrics & { page: string })[] }
 }
 const number = (value?: number) => typeof value === 'number' && Number.isFinite(value) ? new Intl.NumberFormat('en-US').format(value) : '—'
